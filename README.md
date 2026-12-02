@@ -108,6 +108,8 @@ All options can be toggled live in-game without restarting or requiring UE4SS, a
 
 * **Hide All HUD (Experimental):** This option hides every UI element including menus and is **not recommended** for regular use, as it can leave UI/HUD elements stuck until you restart the game.
 
+* **Tranquility Compatibility:** **Hide Character Name (Battle Only)** works alongside [**Tekken 8 Tranquility**](https://github.com/corkgp/TK8-Tranquility-ASI). When both are active, the character name and player name plate stay hidden instead of swapping to the character name.
+
 ## Uninstallation
 
 1. Delete `TekkenHudDisabler.asi` and the auto-generated `TekkenHudDisabler.ini` from your `Win64` (or `scripts` / `plugins`) folder.
@@ -147,6 +149,11 @@ Place the following libraries in your project's include/library paths:
 5. Under **Configuration Properties -> General**, verify **Configuration Type** is **Dynamic Library (.dll)** and set **Target Extension** to `.asi`.
 
 6. Press `Ctrl + Shift + B` to build `TekkenHudDisabler.asi`.
+
+## Other Tekken 8 ASI Mods
+
+* [**Tekken 8 Custom Player Title (ASI)**](https://github.com/corkgp/TK8-CustomTitle-ASI) — Customize P1 and P2 player titles in real time with up to 32 saved presets.
+* [**Tekken 8 Tranquility (ASI)**](https://github.com/corkgp/TK8-Tranquility-ASI) — Hide player names, ranks, title plates, Tekken Prowess, win streaks, and post-match rank UI.
 
 ## Credits
 
