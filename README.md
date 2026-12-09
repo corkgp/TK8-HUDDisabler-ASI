@@ -1,6 +1,6 @@
 # Tekken 8 HUD Disabler (ASI)
 
-A standalone, client-side C++ `.asi` port of [Koenji's TK8-HudDisabler](https://github.com/koenjicode/TK8-HudDisabler) (UE4SS) for **Tekken 8** (loaded via Ultimate ASI Loader), expanded with per-player HUD element toggles, Loading Screen and Character Select options, announcer mutes, and an ImGui overlay menu.
+A standalone, client-side C++ `.asi` port of [Koenji's TK8-HudDisabler](https://github.com/koenjicode/TK8-HudDisabler) (UE4SS) for **Tekken 8** (loaded via Ultimate ASI Loader), expanded with per-player HUD element toggles, Loading Screen, Character Select, and Post-Match Screen options, announcer mutes, an ImGui overlay menu, and in-game update checking.
 
 [![Tekken 8 HUD Disabler Showcase](assets/preview.png)](https://www.youtube.com/watch?v=G3JNiUMop-8)
 
@@ -54,13 +54,23 @@ All options can be toggled live in-game without restarting or requiring UE4SS, a
 
 * **Hide Health Bar Customization:** Hides customized health gauge frame overlays while keeping the base health bar visible.
 
-### Loading Screen (Makuai) *(Per-Player: P1 / P2 / Both)*
+### Loading Screen (Makuai)
 
-* **Hide Character Loading Panel:** Hides the character art panel on the Loading Screen.
+* **Hide Character Loading Panel *(P1 / P2 / Both)*:** Hides the character art panel on the Loading Screen.
 
-* **Hide Stylized Character Name:** Hides the stylized background character name.
+* **Hide Stylized Character Name *(P1 / P2 / Both)*:** Hides the stylized background character name.
 
-* **Hide Player Info Panel Customization:** Hides customized Player Information Panel frames.
+* **Hide Character Name (Loading Only) *(P1 / P2 / Both)*:** Hides the character name on the Loading Screen without affecting Battle or Character Select.
+
+* **Hide "VS" Emblem:** Hides the center `VS` emblem on the Loading Screen.
+
+* **Hide Stage Name:** Hides the stage name on the Loading Screen.
+
+* **Hide Stage Preview:** Hides the stage preview image on the Loading Screen.
+
+* **Hide Player Region *(P1 / P2 / Both)*:** Hides player region labels on the Loading Screen.
+
+* **Hide Player Info Panel Customization *(P1 / P2 / Both)*:** Hides customized Player Information Panel frames.
 
 ### Character Select
 
@@ -72,11 +82,23 @@ All options can be toggled live in-game without restarting or requiring UE4SS, a
 
 * **Mute Announcer (Character Select):** Mutes the announcer character name callout when selecting a character.
 
-### In-Game Overlay & Notifications
+### Post-Match Screen
 
-* Configure all options in real time via a Dear ImGui menu saved automatically to `TekkenHudDisabler.ini` next to the `.asi`.
+* **Hide Post-Match Background:** Hides the post-match background overlay and greyscale/desaturation effect.
 
-* Includes rebindable hotkeys, an optional startup confirmation badge, and an enable/disable status overlay with adjustable duration and corner or custom draggable positioning.
+* **Hide Winner Character Name:** Hides the winning character's name on the post-match screen.
+
+* **Hide Fight Money:** Hides the Fight Money display on the post-match screen.
+
+* **Hide Fight Pass:** Hides the Fight Pass display on the post-match screen.
+
+### In-Game Overlay, Notifications & Updates
+
+* **Real-Time ImGui Menu:** Configure all options live via a Dear ImGui overlay saved automatically to `TekkenHudDisabler.ini` next to the `.asi`.
+
+* **Customizable Notifications & Shortcuts:** Includes rebindable hotkeys, an optional startup confirmation badge, and an enable/disable status overlay with adjustable duration and corner or custom draggable positioning.
+
+* **Built-In Update Checker:** Checks GitHub Releases on launch (or manually via **Check for Updates** in the **Updates** section), displays a changelog prompt when a newer version is available (reopenable anytime via **View Update**), and installs the updated `.asi` in place with optional `.old` backups (`TekkenHudDisabler_vX.Y.Z.asi.old` and `TekkenHudDisabler_vX.Y.Z.ini.old`) to apply on next game launch.
 
 ## Default Controls
 
@@ -100,7 +122,7 @@ All options can be toggled live in-game without restarting or requiring UE4SS, a
 
 3. Launch **Tekken 8**. On first launch, follow the shortcut setup prompt and press your configured menu shortcut (default `L-Ctrl + F8`) to choose which HUD elements to hide, then press your toggle shortcut (default `F8`) to enable the mod.
 
-## Notes & Limitations
+## Notes
 
 * **Client-Side Only:** All HUD and audio changes apply locally on your client only.
 
@@ -108,7 +130,9 @@ All options can be toggled live in-game without restarting or requiring UE4SS, a
 
 * **Hide All HUD (Experimental):** This option hides every UI element including menus and is **not recommended** for regular use, as it can leave UI/HUD elements stuck until you restart the game.
 
-* **Tranquility Compatibility:** **Hide Character Name (Battle Only)** works alongside [**Tekken 8 Tranquility**](https://github.com/corkgp/TK8-Tranquility-ASI). When both are active, the character name and player name plate stay hidden instead of swapping to the character name.
+* **Update Checker Network Requests:** When **Check for Updates on Launch** is enabled (default), Tekken 8 HUD Disabler makes a single HTTPS GET request via Windows WinHTTP to `api.github.com` on startup to check for newer releases. You can disable automatic checks anytime under **Updates** in the overlay menu.
+
+* **Tranquility Compatibility:** **Hide Character Name (Battle Only)** works alongside [**Tekken 8 Tranquility (ASI)**](https://github.com/corkgp/TK8-Tranquility-ASI). When both are active, the character name and player name plate stay hidden instead of swapping to the character name.
 
 ## Uninstallation
 
@@ -120,7 +144,7 @@ All options can be toggled live in-game without restarting or requiring UE4SS, a
 
 ### Prerequisites
 
-* [**Visual Studio 2022 or newer**](https://visualstudio.microsoft.com/downloads/) with the **Desktop development with C++** workload (`v143` toolset, Windows 10/11 SDK, **C++20** or newer)
+* [**Visual Studio 2022 or newer**](https://visualstudio.microsoft.com/downloads/) with the **Desktop development with C++** workload (`v143` toolset, Windows 10/11 SDK, **C++20** or newer — includes standard Windows SDK import libraries such as `d3d12.lib`, `dxgi.lib`, and `winhttp.lib`, which are linked automatically via `#pragma comment(lib, ...)`)
 
 * [**Dumper-7**](https://github.com/Encryqed/Dumper-7) (to generate your own `CppSDK` headers for Tekken 8)
 
