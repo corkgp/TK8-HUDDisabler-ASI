@@ -42,17 +42,21 @@ All options can be toggled live in-game without restarting or requiring UE4SS, a
 
 * **Hide All HUD (Experimental):** Locked behind a confirmation checkbox; hides all HUD elements including menus. *(Not recommended — see Notes below.)*
 
-### Battle HUD Elements *(Per-Player: P1 / P2 / Both)*
+### Battle HUD Elements
 
-* **Hide Player Indicator:** Hides P1/P2, YOU, CPU, and Ghost indicator guides.
+* **Hide Player Indicator *(P1 / P2 / Both)*:** Hides P1/P2, YOU, CPU, and Ghost indicator guides.
 
-* **Hide Character Portrait:** Hides the character portrait (and the Heat Chain Indicator behind it) next to the health bar.
+* **Hide Character Portrait *(P1 / P2 / Both)*:** Hides the character portrait (and the Heat Chain Indicator behind it) next to the health bar.
 
-* **Hide Heat Chain Indicator:** Hides the chains behind the character portrait independently.
+* **Hide Heat Chain Indicator *(P1 / P2 / Both)*:** Hides the chains behind the character portrait independently.
 
-* **Hide Character Name (Battle Only):** Hides the character name next to the health bar in Battle and Replays without affecting Character Select or the Loading Screen.
+* **Hide Character Name (Battle Only) *(P1 / P2 / Both)*:** Hides the character name next to the health bar in Battle and Replays without affecting Character Select or the Loading Screen.
 
-* **Hide Health Bar Customization:** Hides customized health gauge frame overlays while keeping the base health bar visible.
+* **Hide Health Bar Customization *(P1 / P2 / Both)*:** Hides customized health gauge frame overlays while keeping the base health bar visible.
+
+* **Disable HUD Damage Shake:** Disables the Battle HUD shake animation on hits and chip damage.
+
+* **In-Battle Status Indicators:** Collapsible sub-menu with independent toggles (affecting both players) for **Hide Combo Count** (e.g. `"3 Hit Combo"`), **Hide Combo Damage** (e.g. `"65 Damage"`), **Hide "PUNISH"**, **Hide "CLEAN"**, **Hide "COUNTER"**, and **Hide "TORNADO"**.
 
 ### Loading Screen (Makuai)
 
