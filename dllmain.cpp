@@ -43,8 +43,8 @@
 // ------------------------- Mod Metadata -------------------------
 
 static constexpr const char* kModName = "Tekken 8 HUD Disabler";
-static constexpr const char* kModVersion = "1.1.0"; // Update this for each release
-static constexpr bool kIsTestBuild = false;          // Set to true for internal test builds, false for public release
+static constexpr const char* kModVersion = "1.2.0"; // Update this for each release
+static constexpr bool kIsTestBuild = false;           // Set to true for internal test builds, false for public release
 static constexpr const char* kDefaultUpdateApiUrl = "https://api.github.com/repos/corkgp/TK8-HUDDisabler-ASI/releases/latest";
 static constexpr const char* kDefaultReleasePageUrl = "https://github.com/corkgp/TK8-HUDDisabler-ASI/releases/latest";
 static constexpr const char* kReleaseAssetName = "TekkenHudDisabler.asi";
@@ -136,6 +136,15 @@ struct HudConfig {
     int targetBattleCharName = 3;
     bool hideHealthGaugeCustom = false;
     int targetHealthGaugeCustom = 3;
+    bool disableHudDamageShake = false;
+
+    // In-Battle Status Indicator options
+    bool hideStatusComboCount = false;
+    bool hideStatusComboDamage = false;
+    bool hideStatusPunish = false;
+    bool hideStatusClean = false;
+    bool hideStatusCounter = false;
+    bool hideStatusTornado = false;
 
     // Loading Screen (Makuai) options
     bool hideMakuaiPanel = false;
@@ -285,12 +294,23 @@ enum HudHideFastFlags : uint64_t {
     HF_PostMatchFightMoney = 1ull << 35,
     HF_PostMatchFightPass = 1ull << 36,
     HF_MakuaiPlayerAreaL = 1ull << 37,
-    HF_MakuaiPlayerAreaR = 1ull << 38
+    HF_MakuaiPlayerAreaR = 1ull << 38,
+    HF_StatusComboCount = 1ull << 39,
+    HF_StatusComboDamage = 1ull << 40,
+    HF_StatusPunish = 1ull << 41,
+    HF_StatusClean = 1ull << 42,
+    HF_StatusCounter = 1ull << 43,
+    HF_StatusTornado = 1ull << 44,
+    HF_DisableHudDamageShake = 1ull << 45
 };
 
 static constexpr uint64_t HF_BattleGranularMask =
 HF_IndicatorL | HF_IndicatorR | HF_PortraitL | HF_PortraitR |
 HF_GaugeL | HF_GaugeR | HF_HeatChainL | HF_HeatChainR;
+static constexpr uint64_t HF_BattleStatusMask =
+HF_StatusComboCount | HF_StatusComboDamage |
+HF_StatusPunish | HF_StatusClean |
+HF_StatusCounter | HF_StatusTornado;
 static constexpr uint64_t HF_MakuaiGranularMask =
 HF_MakuaiPanelL | HF_MakuaiPanelR | HF_MakuaiNameL | HF_MakuaiNameR |
 HF_MakuaiCharNameL | HF_MakuaiCharNameR | HF_MakuaiVS | HF_MakuaiStageName |
@@ -371,6 +391,13 @@ static void SyncHideFlagsFast(const HudConfig& cfg, bool enabled) {
             if (cfg.targetHealthGaugeCustom == 1 || cfg.targetHealthGaugeCustom == 3) flags |= HF_GaugeL;
             if (cfg.targetHealthGaugeCustom == 2 || cfg.targetHealthGaugeCustom == 3) flags |= HF_GaugeR;
         }
+        if (cfg.disableHudDamageShake)  flags |= HF_DisableHudDamageShake;
+        if (cfg.hideStatusComboCount)   flags |= HF_StatusComboCount;
+        if (cfg.hideStatusComboDamage)  flags |= HF_StatusComboDamage;
+        if (cfg.hideStatusPunish)       flags |= HF_StatusPunish;
+        if (cfg.hideStatusClean)        flags |= HF_StatusClean;
+        if (cfg.hideStatusCounter)      flags |= HF_StatusCounter;
+        if (cfg.hideStatusTornado)      flags |= HF_StatusTornado;
         if (cfg.hideMakuaiPanel) {
             if (cfg.targetMakuaiPanel == 1 || cfg.targetMakuaiPanel == 3) flags |= HF_MakuaiPanelL;
             if (cfg.targetMakuaiPanel == 2 || cfg.targetMakuaiPanel == 3) flags |= HF_MakuaiPanelR;
@@ -792,6 +819,14 @@ static void LoadConfig() {
     g_cfg.targetBattleCharName = static_cast<int>(GetPrivateProfileIntW(L"Settings", L"TargetBattleCharName", 3, p));
     g_cfg.hideHealthGaugeCustom = GetPrivateProfileIntW(L"Settings", L"HideHealthGaugeCustom", 0, p) != 0;
     g_cfg.targetHealthGaugeCustom = static_cast<int>(GetPrivateProfileIntW(L"Settings", L"TargetHealthGaugeCustom", 3, p));
+    g_cfg.disableHudDamageShake = GetPrivateProfileIntW(L"Settings", L"DisableHudDamageShake", 0, p) != 0;
+
+    g_cfg.hideStatusComboCount = GetPrivateProfileIntW(L"Settings", L"HideStatusComboCount", 0, p) != 0;
+    g_cfg.hideStatusComboDamage = GetPrivateProfileIntW(L"Settings", L"HideStatusComboDamage", 0, p) != 0;
+    g_cfg.hideStatusPunish = GetPrivateProfileIntW(L"Settings", L"HideStatusPunish", 0, p) != 0;
+    g_cfg.hideStatusClean = GetPrivateProfileIntW(L"Settings", L"HideStatusClean", 0, p) != 0;
+    g_cfg.hideStatusCounter = GetPrivateProfileIntW(L"Settings", L"HideStatusCounter", 0, p) != 0;
+    g_cfg.hideStatusTornado = GetPrivateProfileIntW(L"Settings", L"HideStatusTornado", 0, p) != 0;
 
     g_cfg.hideMakuaiPanel = GetPrivateProfileIntW(L"Settings", L"HideMakuaiPanel", 0, p) != 0;
     g_cfg.targetMakuaiPanel = static_cast<int>(GetPrivateProfileIntW(L"Settings", L"TargetMakuaiPanel", 3, p));
@@ -949,6 +984,14 @@ static std::wstring SerializeConfigToIni(const HudConfig& snap) {
     appendInt(L"TargetBattleCharName", snap.targetBattleCharName);
     appendBool(L"HideHealthGaugeCustom", snap.hideHealthGaugeCustom);
     appendInt(L"TargetHealthGaugeCustom", snap.targetHealthGaugeCustom);
+    appendBool(L"DisableHudDamageShake", snap.disableHudDamageShake);
+
+    appendBool(L"HideStatusComboCount", snap.hideStatusComboCount);
+    appendBool(L"HideStatusComboDamage", snap.hideStatusComboDamage);
+    appendBool(L"HideStatusPunish", snap.hideStatusPunish);
+    appendBool(L"HideStatusClean", snap.hideStatusClean);
+    appendBool(L"HideStatusCounter", snap.hideStatusCounter);
+    appendBool(L"HideStatusTornado", snap.hideStatusTornado);
 
     appendBool(L"HideMakuaiPanel", snap.hideMakuaiPanel);
     appendInt(L"TargetMakuaiPanel", snap.targetMakuaiPanel);
@@ -1923,12 +1966,17 @@ static SDK::UClass* g_resultNewClass = nullptr;
 static SDK::UClass* g_retainerBoxClass = nullptr;
 static SDK::UClass* g_textBlockClass = nullptr;
 static SDK::UClass* g_akAudioEventClass = nullptr;
+static SDK::UClass* g_practiceClass = nullptr;
+static SDK::UClass* g_ms2DTransformSectionClass = nullptr;
+static SDK::UClass* g_msMarginSectionClass = nullptr;
 
 static SDK::UObject* g_kismetStringLibCDO = nullptr;
 static SDK::UObject* g_kismetTextLibCDO = nullptr;
 static SDK::UFunction* g_getVisibilityFunc = nullptr;
 static SDK::UFunction* g_setVisibilityFunc = nullptr;
 static SDK::UFunction* g_setRenderOpacityFunc = nullptr;
+static SDK::UFunction* g_playAnimationFunc = nullptr;
+static SDK::UFunction* g_getParentFunc = nullptr;
 static SDK::UFunction* g_k2GetTexParamFunc = nullptr;
 static SDK::UFunction* g_convStringToNameFunc = nullptr;
 static SDK::UFunction* g_textBlockGetTextFunc = nullptr;
@@ -1956,6 +2004,21 @@ static std::atomic<uint32_t> g_csOnSelected1P2PNameIdx{ 0 };
 static std::atomic<uint32_t> g_csOnSelectedCPUNameIdx{ 0 };
 static std::atomic<uint32_t> g_setTextureNameIdx{ 0 };
 static std::atomic<uint32_t> g_tickNameIdx{ 0 };
+
+static std::atomic<uint32_t> g_onComboInNameIdx{ 0 };
+static std::atomic<uint32_t> g_onComboCountNameIdx{ 0 };
+static std::atomic<uint32_t> g_onComboDamageInNameIdx{ 0 };
+static std::atomic<uint32_t> g_onComboDamageCountNameIdx{ 0 };
+static std::atomic<uint32_t> g_onPunishInMsgNameIdx{ 0 };
+static std::atomic<uint32_t> g_onPunishInMsgFuncNameIdx{ 0 };
+static std::atomic<uint32_t> g_onCleanHitInMsgNameIdx{ 0 };
+static std::atomic<uint32_t> g_onCleanInMsgFuncNameIdx{ 0 };
+static std::atomic<uint32_t> g_onCounterHitInMsgNameIdx{ 0 };
+static std::atomic<uint32_t> g_onCounterInMsgFuncNameIdx{ 0 };
+static std::atomic<uint32_t> g_onTornadoInNameIdx{ 0 };
+static std::atomic<uint32_t> g_onTornadoInMsgNameIdx{ 0 };
+static std::atomic<uint32_t> g_onTornadeInMsgFuncNameIdx{ 0 };
+static std::atomic<uint32_t> g_onTornadoInMsgFuncNameIdx{ 0 };
 
 enum AkPostKind : uint8_t {
     AKP_None = 0,
@@ -2059,7 +2122,14 @@ enum WidgetNameTag : uint8_t {
     WT_PostMatchFightMoney,
     WT_PostMatchFightPass,
     WT_ResultCaptureOverlay,
-    WT_ResultCaptureChar
+    WT_ResultCaptureChar,
+    WT_StatusCombo,
+    WT_StatusComboDamage,
+    WT_StatusPunish,
+    WT_StatusClean,
+    WT_StatusCounter,
+    WT_StatusTornado,
+    WT_StatusSuccess
 };
 
 struct NameIdSlot {
@@ -2300,6 +2370,12 @@ static inline uint32_t GetFNameCompIdx(const SDK::FName& name) {
     return compIdx;
 }
 
+static inline uint32_t GetFNameNumber(const SDK::FName& name) {
+    uint32_t num = 0;
+    std::memcpy(&num, reinterpret_cast<const uint8_t*>(&name) + sizeof(uint32_t), sizeof(uint32_t));
+    return num;
+}
+
 struct FNameEntryView {
     const uint8_t* data = nullptr;
     uint16_t len = 0;
@@ -2470,6 +2546,21 @@ static void EnsureCachedNameIds() {
     g_setTextureNameIdx.store(resolveIdx(L"SetTexture"), std::memory_order_relaxed);
     g_tickNameIdx.store(resolveIdx(L"Tick"), std::memory_order_relaxed);
 
+    g_onComboInNameIdx.store(resolveIdx(L"OnComboIn"), std::memory_order_relaxed);
+    g_onComboCountNameIdx.store(resolveIdx(L"OnComboCount"), std::memory_order_relaxed);
+    g_onComboDamageInNameIdx.store(resolveIdx(L"OnComboDamageIn"), std::memory_order_relaxed);
+    g_onComboDamageCountNameIdx.store(resolveIdx(L"OnComboDamageCount"), std::memory_order_relaxed);
+    g_onPunishInMsgNameIdx.store(resolveIdx(L"OnPunishInMessage"), std::memory_order_relaxed);
+    g_onPunishInMsgFuncNameIdx.store(resolveIdx(L"OnPunishInMessageFunc"), std::memory_order_relaxed);
+    g_onCleanHitInMsgNameIdx.store(resolveIdx(L"OnCleanHitInMessage"), std::memory_order_relaxed);
+    g_onCleanInMsgFuncNameIdx.store(resolveIdx(L"OnCleanInMessageFunc"), std::memory_order_relaxed);
+    g_onCounterHitInMsgNameIdx.store(resolveIdx(L"OnCounterHitInMessage"), std::memory_order_relaxed);
+    g_onCounterInMsgFuncNameIdx.store(resolveIdx(L"OnCounterInMessageFunc"), std::memory_order_relaxed);
+    g_onTornadoInNameIdx.store(resolveIdx(L"OnTornadoIn"), std::memory_order_relaxed);
+    g_onTornadoInMsgNameIdx.store(resolveIdx(L"OnTornadoInMessage"), std::memory_order_relaxed);
+    g_onTornadeInMsgFuncNameIdx.store(resolveIdx(L"OnTornadeInMessageFunc"), std::memory_order_relaxed);
+    g_onTornadoInMsgFuncNameIdx.store(resolveIdx(L"OnTornadoInMessageFunc"), std::memory_order_relaxed);
+
     g_akPostEventNameIdx.store(resolveIdx(L"PostEvent"), std::memory_order_relaxed);
     g_akPostAkEventNameIdx.store(resolveIdx(L"PostAkEvent"), std::memory_order_relaxed);
     g_akPostEventAsyncNameIdx.store(resolveIdx(L"PostEventAsync"), std::memory_order_relaxed);
@@ -2588,6 +2679,25 @@ static void EnsureCachedNameIds() {
     InsertWidgetNameId(resolveIdx(L"Image_ScreenCapture_overlay"), WT_ResultCaptureOverlay);
     InsertWidgetNameId(resolveIdx(L"Image_ScreenCapture_character"), WT_ResultCaptureChar);
 
+    // In-Battle Status Indicators (WBP_UI_Practice_Info_L_S2 / WBP_UI_Practice_Info_R_S2)
+    InsertWidgetNameId(resolveIdx(L"TB_Combo"), WT_StatusCombo);
+    InsertWidgetNameId(resolveIdx(L"TB_Combo_P1"), WT_StatusCombo);
+    InsertWidgetNameId(resolveIdx(L"TB_combo_damage"), WT_StatusComboDamage);
+    InsertWidgetNameId(resolveIdx(L"TB_Punish"), WT_StatusPunish);
+    InsertWidgetNameId(resolveIdx(L"TB_Punish_P1"), WT_StatusPunish);
+    InsertWidgetNameId(resolveIdx(L"imgL_Text_Punish_Glow"), WT_StatusPunish);
+    InsertWidgetNameId(resolveIdx(L"TB_Clean"), WT_StatusClean);
+    InsertWidgetNameId(resolveIdx(L"TB_Clean_P1"), WT_StatusClean);
+    InsertWidgetNameId(resolveIdx(L"imgL_Text_Clean_Glow"), WT_StatusClean);
+    InsertWidgetNameId(resolveIdx(L"TB_counter"), WT_StatusCounter);
+    InsertWidgetNameId(resolveIdx(L"TB_Counter_P1"), WT_StatusCounter);
+    InsertWidgetNameId(resolveIdx(L"imgL_Text_Counter_Glow"), WT_StatusCounter);
+    InsertWidgetNameId(resolveIdx(L"TB_Tornado"), WT_StatusTornado);
+    InsertWidgetNameId(resolveIdx(L"TB_Tornado_P1"), WT_StatusTornado);
+    InsertWidgetNameId(resolveIdx(L"imgL_Text_Tornado_Glow"), WT_StatusTornado);
+    InsertWidgetNameId(resolveIdx(L"TB_Success"), WT_StatusSuccess);
+    InsertWidgetNameId(resolveIdx(L"TB_Success_P1"), WT_StatusSuccess);
+
     g_nameIdsInitialized = true;
 }
 
@@ -2605,6 +2715,66 @@ static inline bool IsDestructFunc(const SDK::UFunction* fn) { return IsCachedFun
 static inline bool IsMakuaiOnSetPlayerInfoFunc(const SDK::UFunction* fn) { return IsCachedFuncName(fn, g_makuaiOnSetPlayerInfoNameIdx); }
 static inline bool IsSetTextureFunc(const SDK::UFunction* fn) { return IsCachedFuncName(fn, g_setTextureNameIdx); }
 static inline bool IsTickFunc(const SDK::UFunction* fn) { return IsCachedFuncName(fn, g_tickNameIdx); }
+
+static inline uint64_t ClassifyPracticeStatusEventFlag(const SDK::UFunction* fn, int32_t side) {
+    if (!fn || (side != 0 && side != 1)) return HF_None;
+    const uint32_t idx = GetFNameCompIdx(fn->Name);
+    if (idx == 0) return HF_None;
+
+    if (idx == g_onComboInNameIdx.load(std::memory_order_relaxed) ||
+        idx == g_onComboCountNameIdx.load(std::memory_order_relaxed)) {
+        return HF_StatusComboCount;
+    }
+    if (idx == g_onComboDamageInNameIdx.load(std::memory_order_relaxed) ||
+        idx == g_onComboDamageCountNameIdx.load(std::memory_order_relaxed)) {
+        return HF_StatusComboDamage;
+    }
+    if (idx == g_onPunishInMsgNameIdx.load(std::memory_order_relaxed) ||
+        idx == g_onPunishInMsgFuncNameIdx.load(std::memory_order_relaxed)) {
+        return HF_StatusPunish;
+    }
+    if (idx == g_onCleanHitInMsgNameIdx.load(std::memory_order_relaxed) ||
+        idx == g_onCleanInMsgFuncNameIdx.load(std::memory_order_relaxed)) {
+        return HF_StatusClean;
+    }
+    if (idx == g_onCounterHitInMsgNameIdx.load(std::memory_order_relaxed) ||
+        idx == g_onCounterInMsgFuncNameIdx.load(std::memory_order_relaxed)) {
+        return HF_StatusCounter;
+    }
+    if (idx == g_onTornadoInNameIdx.load(std::memory_order_relaxed) ||
+        idx == g_onTornadoInMsgNameIdx.load(std::memory_order_relaxed) ||
+        idx == g_onTornadeInMsgFuncNameIdx.load(std::memory_order_relaxed) ||
+        idx == g_onTornadoInMsgFuncNameIdx.load(std::memory_order_relaxed)) {
+        return HF_StatusTornado;
+    }
+    return HF_None;
+}
+
+static inline uint64_t ClassifyPracticeStatusAnimFlag(const SDK::UObject* animObj, bool /*isLeft*/) {
+    if (!animObj) return HF_None;
+    if (ObjNameStartsWith(animObj, "Anim_Combo_Damage_In") ||
+        ObjNameStartsWith(animObj, "Anim_Damage_Count")) {
+        return HF_StatusComboDamage;
+    }
+    if (ObjNameStartsWith(animObj, "Anim_Combo_In") ||
+        ObjNameStartsWith(animObj, "Anim_Combo_Count")) {
+        return HF_StatusComboCount;
+    }
+    if (ObjNameStartsWith(animObj, "Anim_Punish_In")) {
+        return HF_StatusPunish;
+    }
+    if (ObjNameStartsWith(animObj, "Anim_Clean_In")) {
+        return HF_StatusClean;
+    }
+    if (ObjNameStartsWith(animObj, "Anim_Counter_In")) {
+        return HF_StatusCounter;
+    }
+    if (ObjNameStartsWith(animObj, "Anim_Tornado_In") ||
+        ObjNameStartsWith(animObj, "Anim_Tornade_In")) {
+        return HF_StatusTornado;
+    }
+    return HF_None;
+}
 
 static inline bool IsCharSelectAudioTriggerFunc(const SDK::UFunction* fn) {
     if (!fn) return false;
@@ -2692,9 +2862,11 @@ static uint8_t MatchBlockedAudioCall(const SDK::UFunction* fn, void* params, boo
 static bool HasMissingRuntimeRefs() {
     return !g_widgetClass || !g_imageClass || !g_matInstDynamicClass ||
         !g_makuaiClass || !g_resultNewClass || !g_retainerBoxClass ||
-        !g_textBlockClass || !g_akAudioEventClass ||
+        !g_textBlockClass || !g_akAudioEventClass || !g_practiceClass ||
+        !g_ms2DTransformSectionClass || !g_msMarginSectionClass ||
         !g_kismetStringLibCDO || !g_kismetTextLibCDO ||
         !g_getVisibilityFunc || !g_setVisibilityFunc || !g_setRenderOpacityFunc ||
+        !g_playAnimationFunc || !g_getParentFunc ||
         !g_k2GetTexParamFunc || !g_convStringToNameFunc ||
         !g_textBlockGetTextFunc || !g_convTextToStringFunc ||
         !g_akLoadDataFunc || !g_akUnloadDataFunc ||
@@ -2726,6 +2898,15 @@ static void RefreshMissingRuntimeRefs() {
             else if (!g_akAudioEventClass && ObjNameEquals(obj, "AkAudioEvent")) {
                 g_akAudioEventClass = static_cast<SDK::UClass*>(obj);
             }
+            else if (!g_practiceClass && ObjNameEquals(obj, "PolarisUMGPractice")) {
+                g_practiceClass = static_cast<SDK::UClass*>(obj);
+            }
+            else if (!g_ms2DTransformSectionClass && ObjNameEquals(obj, "MovieScene2DTransformSection")) {
+                g_ms2DTransformSectionClass = static_cast<SDK::UClass*>(obj);
+            }
+            else if (!g_msMarginSectionClass && ObjNameEquals(obj, "MovieSceneMarginSection")) {
+                g_msMarginSectionClass = static_cast<SDK::UClass*>(obj);
+            }
         }
         else if (IsLikelyValidPtr(obj->Outer) && ObjNameEquals(obj->Class, "Function")) {
             if (!g_getVisibilityFunc && ObjNameEquals(obj, "GetVisibility") && ObjNameEquals(obj->Outer, "Widget")) {
@@ -2736,6 +2917,12 @@ static void RefreshMissingRuntimeRefs() {
             }
             else if (!g_setRenderOpacityFunc && ObjNameEquals(obj, "SetRenderOpacity") && ObjNameEquals(obj->Outer, "Widget")) {
                 g_setRenderOpacityFunc = static_cast<SDK::UFunction*>(obj);
+            }
+            else if (!g_playAnimationFunc && ObjNameEquals(obj, "PlayAnimation") && ObjNameEquals(obj->Outer, "UserWidget")) {
+                g_playAnimationFunc = static_cast<SDK::UFunction*>(obj);
+            }
+            else if (!g_getParentFunc && ObjNameEquals(obj, "GetParent") && ObjNameEquals(obj->Outer, "Widget")) {
+                g_getParentFunc = static_cast<SDK::UFunction*>(obj);
             }
             else if (!g_k2GetTexParamFunc && ObjNameEquals(obj, "K2_GetTextureParameterValue") &&
                 (ObjNameEquals(obj->Outer, "MaterialInstanceDynamic") || ObjNameEquals(obj->Outer, "MaterialInstance"))) {
@@ -2811,11 +2998,16 @@ static bool ResolveUnrealRuntime(void** outProcessEventAddr) {
     g_retainerBoxClass = nullptr;
     g_textBlockClass = nullptr;
     g_akAudioEventClass = nullptr;
+    g_practiceClass = nullptr;
+    g_ms2DTransformSectionClass = nullptr;
+    g_msMarginSectionClass = nullptr;
     g_kismetStringLibCDO = nullptr;
     g_kismetTextLibCDO = nullptr;
     g_getVisibilityFunc = nullptr;
     g_setVisibilityFunc = nullptr;
     g_setRenderOpacityFunc = nullptr;
+    g_playAnimationFunc = nullptr;
+    g_getParentFunc = nullptr;
     g_k2GetTexParamFunc = nullptr;
     g_convStringToNameFunc = nullptr;
     g_textBlockGetTextFunc = nullptr;
@@ -3057,7 +3249,10 @@ enum ScreenClassTag : uint8_t {
     SC_CharSelectSlotCus,
     SC_PostMatch,
     SC_PostMatchName,
-    SC_ResultCapture
+    SC_ResultCapture,
+    SC_Practice,
+    SC_PracticeInfoL,
+    SC_PracticeInfoR
 };
 
 struct ClassInfoSlot {
@@ -3093,6 +3288,10 @@ static inline const ClassInfoSlot& GetClassInfoFast(SDK::UObject* obj) {
         else if (ObjNameEquals(cls, "WBP_UI_Makuai_C") || (g_makuaiClass && obj->IsA(g_makuaiClass))) scTag = SC_Makuai;
         else if (ObjNameEquals(cls, "WBP_UI_Result_New_C") || ObjNameEquals(cls, "WBP_UI_Result_S3_C") ||
             (g_resultNewClass && obj->IsA(g_resultNewClass))) scTag = SC_PostMatch;
+        else if (ObjNameStartsWith(cls, "WBP_UI_Practice_Info_L")) scTag = SC_PracticeInfoL;
+        else if (ObjNameStartsWith(cls, "WBP_UI_Practice_Info_R")) scTag = SC_PracticeInfoR;
+        else if (ObjNameEquals(cls, "WBP_UI_Practice_S2_C") || ObjNameEquals(cls, "WBP_UI_Practice_S3_C") ||
+            ObjNameEquals(cls, "WBP_UI_Practice_C") || (g_practiceClass && obj->IsA(g_practiceClass))) scTag = SC_Practice;
     }
     else if (ObjNameStartsWith(cls, "WBP_ResultSceneCapture")) {
         scTag = SC_ResultCapture;
@@ -3102,6 +3301,9 @@ static inline const ClassInfoSlot& GetClassInfoFast(SDK::UObject* obj) {
     }
     else if (g_resultNewClass && obj->IsA(g_resultNewClass)) {
         scTag = SC_PostMatch;
+    }
+    else if (g_practiceClass && obj->IsA(g_practiceClass)) {
+        scTag = SC_Practice;
     }
 
     uint8_t flags = 0;
@@ -3113,6 +3315,12 @@ static inline const ClassInfoSlot& GetClassInfoFast(SDK::UObject* obj) {
     }
     else if (g_akAudioEventClass && obj->IsA(g_akAudioEventClass)) {
         flags |= 4u;
+    }
+    else if (g_ms2DTransformSectionClass && obj->IsA(g_ms2DTransformSectionClass)) {
+        flags |= 8u;
+    }
+    else if (g_msMarginSectionClass && obj->IsA(g_msMarginSectionClass)) {
+        flags |= 16u;
     }
 
     entry.cls = cls;
@@ -3210,6 +3418,34 @@ static SDK::UObject* FindResultCaptureAncestorFast(const SDK::UObject* obj) {
         cur = cur->Outer;
     }
     return nullptr;
+}
+
+static SDK::UObject* FindPracticeInfoAncestorFast(const SDK::UObject* obj, int* outSide) {
+    if (outSide) *outSide = -1;
+    if (!obj) return nullptr;
+    SDK::UObject* cur = obj->Outer;
+    for (int d = 0; d < 12 && IsLikelyValidPtr(cur); ++d) {
+        if (IsLikelyValidPtr(cur->Class) && !cur->IsDefaultObject()) {
+            const uint8_t sc = ClassifyScreenClass(cur);
+            if (sc == SC_PracticeInfoL) {
+                if (outSide) *outSide = 0;
+                return cur;
+            }
+            if (sc == SC_PracticeInfoR) {
+                if (outSide) *outSide = 1;
+                return cur;
+            }
+            if (sc == SC_Practice || ObjNameStartsWith(cur->Class, "WBP_UI_Practice_Info_S")) return nullptr;
+        }
+        cur = cur->Outer;
+    }
+    return nullptr;
+}
+
+static int FindPracticeInfoSideFast(const SDK::UObject* obj) {
+    int side = -1;
+    FindPracticeInfoAncestorFast(obj, &side);
+    return side;
 }
 
 static std::string ReadTextBlockUtf8(SDK::UObject* textBlock) {
@@ -3620,6 +3856,42 @@ static uint64_t ClassifyCharSelectTagFlag(uint8_t tag, uint8_t ancestorSc) {
     return HF_None;
 }
 
+static uint64_t ClassifyBattleStatusTagFlag(uint8_t tag, int side, const SDK::UObject* obj) {
+    if (side != 0 && side != 1) return HF_None;
+    switch (tag) {
+    case WT_StatusCombo:       return HF_StatusComboCount;
+    case WT_StatusComboDamage: return HF_StatusComboDamage;
+    case WT_StatusPunish:      return HF_StatusPunish;
+    case WT_StatusClean:       return HF_StatusClean;
+    case WT_StatusCounter:
+        // On WBP_UI_Practice_Info_R_S2_C, Tornado's glow image is named imgL_Text_Counter_Glow_1 (FName Number == 2)
+        if (side == 1 && obj && GetFNameNumber(obj->Name) == 2u) {
+            return HF_StatusTornado;
+        }
+        return HF_StatusCounter;
+    case WT_StatusTornado:     return HF_StatusTornado;
+    default:                   return HF_None;
+    }
+}
+
+static int ClassifyBattleStatusCategory(uint8_t tag, int side, const SDK::UObject* obj) {
+    if (side != 0 && side != 1) return -1;
+    switch (tag) {
+    case WT_StatusCombo:       return 0;
+    case WT_StatusComboDamage: return 1;
+    case WT_StatusPunish:      return 2;
+    case WT_StatusClean:       return 3;
+    case WT_StatusCounter:
+        if (side == 1 && obj && GetFNameNumber(obj->Name) == 2u) {
+            return 5; // imgL_Text_Counter_Glow_1 on R is Tornado's glow
+        }
+        return 4;
+    case WT_StatusTornado:     return 5;
+    case WT_StatusSuccess:     return 6; // Landmark only (never hidden)
+    default:                   return -1;
+    }
+}
+
 static uint64_t ClassifyPostMatchWidgetFlag(SDK::UObject* obj, uint8_t tag, uint8_t scTag, bool isImg) {
     if (scTag == SC_PostMatchName || tag == WT_PostMatchWinnerName) {
         return HF_PostMatchWinnerName;
@@ -3827,6 +4099,19 @@ static bool GetWidgetVis(SDK::UObject* obj, SDK::ESlateVisibility* outVis) {
     return true;
 }
 
+static SDK::UObject* GetWidgetParent(SDK::UObject* obj) {
+    if (!IsLiveUObjectFast(obj) || !g_widgetClass || !g_getParentFunc || !oProcessEvent) return nullptr;
+    if (obj->IsDefaultObject() || !IsWidgetFast(obj)) return nullptr;
+
+    struct GetParentParams {
+        SDK::UObject* ReturnValue;
+        uint8_t ExtraPad[0x18]{};
+    } params{};
+
+    CallEngineFunc(obj, g_getParentFunc, &params);
+    return IsLiveUObjectFast(params.ReturnValue) ? params.ReturnValue : nullptr;
+}
+
 struct SetVisParams {
     SDK::ESlateVisibility Vis;
     uint8_t ExtraPad[0x1F]{};
@@ -3962,16 +4247,162 @@ static std::unordered_map<uintptr_t, SDK::ESlateVisibility> g_granularSavedVis;
 static std::unordered_map<uintptr_t, SDK::ESlateVisibility> g_makuaiSavedVis;
 static std::unordered_map<uintptr_t, SDK::ESlateVisibility> g_charSelectSavedVis;
 static std::unordered_map<uintptr_t, SDK::ESlateVisibility> g_postMatchSavedVis;
+static std::unordered_map<uintptr_t, SDK::ESlateVisibility> g_battleStatusSavedVis;
 
 static std::unordered_map<uintptr_t, CachedHideEntry> g_cachedGeneralHides;
 static std::unordered_map<uintptr_t, CachedHideEntry> g_cachedGranularHides;
 static std::unordered_map<uintptr_t, CachedHideEntry> g_cachedMakuaiHides;
 static std::unordered_map<uintptr_t, CachedHideEntry> g_cachedCharSelectHides;
 static std::unordered_map<uintptr_t, CachedHideEntry> g_cachedPostMatchHides;
+static std::unordered_map<uintptr_t, CachedHideEntry> g_cachedBattleStatusHides;
 static std::unordered_map<uintptr_t, CachedObjRef> g_cachedPostMatchRoots;
 static std::unordered_map<uintptr_t, CachedHideEntry> g_cachedCharNameHides;
 static std::unordered_map<uintptr_t, CachedCharNameHudWidgets> g_cachedCharNameHuds;
 static std::unordered_map<uintptr_t, uint8_t> g_charNameSideActive;
+
+struct SavedFloatChannel {
+    bool hasOrig = false;
+    float origDefault = 0.0f;
+    std::vector<SDK::FMovieSceneFloatValue> origValues;
+};
+
+struct CachedDamageShakeSection {
+    CachedObjRef ref;
+    bool isMargin = false;
+    bool currentlyPatched = false;
+    SavedFloatChannel ch[4]{}; // 2DTransform: [0]=TransX, [1]=TransY, [2]=Rot; Margin: [0]=Top, [1]=Left, [2]=Right, [3]=Bottom
+};
+
+static std::unordered_map<uintptr_t, CachedDamageShakeSection> g_cachedDamageShakeSections;
+
+static bool IsHudDamageShakeSection(const SDK::UObject* obj) {
+    if (!obj) return false;
+    bool foundDamageAnim = false;
+    bool foundHudOwner = false;
+    const SDK::UObject* cur = obj->Outer;
+    for (int d = 0; d < 8 && IsLikelyValidPtr(cur); ++d) {
+        if (ObjNameStartsWith(cur, "Anim_Damage")) {
+            foundDamageAnim = true;
+        }
+        if (ObjNameStartsWith(cur, "WBP_UI_HUD_") ||
+            (IsLikelyValidPtr(cur->Class) && ObjNameStartsWith(cur->Class, "WBP_UI_HUD_"))) {
+            foundHudOwner = true;
+        }
+        if (foundDamageAnim && foundHudOwner) return true;
+        cur = cur->Outer;
+    }
+    return false;
+}
+
+static void FlattenFloatChannel(SDK::FMovieSceneFloatChannel& ch, SavedFloatChannel& saved) {
+    struct RawFloatValArray {
+        SDK::FMovieSceneFloatValue* Data;
+        int32_t Num;
+        int32_t Max;
+    } raw{};
+    std::memcpy(&raw, &ch.Values, sizeof(raw));
+    if (raw.Num <= 0 || raw.Num > 4096 || !IsLikelyValidPtr(raw.Data)) return;
+
+    if (!saved.hasOrig) {
+        saved.origDefault = ch.DefaultValue;
+        saved.origValues.assign(raw.Data, raw.Data + raw.Num);
+        saved.hasOrig = true;
+    }
+
+    const float restVal = saved.origValues.back().Value;
+    for (int32_t i = 0; i < raw.Num; ++i) {
+        raw.Data[i].Value = restVal;
+        raw.Data[i].Tangent.ArriveTangent = 0.0f;
+        raw.Data[i].Tangent.LeaveTangent = 0.0f;
+        raw.Data[i].Tangent.ArriveTangentWeight = 0.0f;
+        raw.Data[i].Tangent.LeaveTangentWeight = 0.0f;
+    }
+    ch.DefaultValue = restVal;
+}
+
+static void RestoreFloatChannel(SDK::FMovieSceneFloatChannel& ch, SavedFloatChannel& saved) {
+    if (!saved.hasOrig) return;
+    struct RawFloatValArray {
+        SDK::FMovieSceneFloatValue* Data;
+        int32_t Num;
+        int32_t Max;
+    } raw{};
+    std::memcpy(&raw, &ch.Values, sizeof(raw));
+    if (raw.Num == static_cast<int32_t>(saved.origValues.size()) && IsLikelyValidPtr(raw.Data)) {
+        std::memcpy(raw.Data, saved.origValues.data(), saved.origValues.size() * sizeof(SDK::FMovieSceneFloatValue));
+    }
+    ch.DefaultValue = saved.origDefault;
+}
+
+static void ApplyDamageShakeSectionState(CachedDamageShakeSection& entry, bool flatten) {
+    if (!IsCachedRefLive(entry.ref)) return;
+    SDK::UObject* obj = entry.ref.ptr;
+    if (!entry.isMargin) {
+        auto* sec = static_cast<SDK::UMovieScene2DTransformSection*>(obj);
+        if (flatten) {
+            FlattenFloatChannel(sec->Translation[0], entry.ch[0]);
+            FlattenFloatChannel(sec->Translation[1], entry.ch[1]);
+            FlattenFloatChannel(sec->Rotation, entry.ch[2]);
+            entry.currentlyPatched = true;
+        }
+        else if (entry.currentlyPatched) {
+            RestoreFloatChannel(sec->Translation[0], entry.ch[0]);
+            RestoreFloatChannel(sec->Translation[1], entry.ch[1]);
+            RestoreFloatChannel(sec->Rotation, entry.ch[2]);
+            entry.currentlyPatched = false;
+        }
+    }
+    else {
+        auto* sec = static_cast<SDK::UMovieSceneMarginSection*>(obj);
+        if (flatten) {
+            FlattenFloatChannel(sec->TopCurve, entry.ch[0]);
+            FlattenFloatChannel(sec->LeftCurve, entry.ch[1]);
+            FlattenFloatChannel(sec->RightCurve, entry.ch[2]);
+            FlattenFloatChannel(sec->BottomCurve, entry.ch[3]);
+            entry.currentlyPatched = true;
+        }
+        else if (entry.currentlyPatched) {
+            RestoreFloatChannel(sec->TopCurve, entry.ch[0]);
+            RestoreFloatChannel(sec->LeftCurve, entry.ch[1]);
+            RestoreFloatChannel(sec->RightCurve, entry.ch[2]);
+            RestoreFloatChannel(sec->BottomCurve, entry.ch[3]);
+            entry.currentlyPatched = false;
+        }
+    }
+}
+
+static void RecordAndFlattenDamageShakeSection(SDK::UObject* obj, bool isMargin) {
+    if (!IsLiveUObjectFast(obj)) return;
+    const auto key = reinterpret_cast<uintptr_t>(obj);
+    auto& entry = g_cachedDamageShakeSections[key];
+    if (entry.ref.ptr != obj || entry.ref.index != obj->Index) {
+        entry = CachedDamageShakeSection{};
+        entry.ref = MakeCachedObjRef(obj);
+        entry.isMargin = isMargin;
+    }
+    if (!entry.currentlyPatched) {
+        ApplyDamageShakeSectionState(entry, true);
+    }
+}
+
+static void SyncDamageShakeSectionsFast(bool wantDisabled, bool hideOnlyPass) {
+    if (g_cachedDamageShakeSections.empty()) return;
+    for (auto it = g_cachedDamageShakeSections.begin(); it != g_cachedDamageShakeSections.end(); ) {
+        if (!IsCachedRefLive(it->second.ref)) {
+            it = g_cachedDamageShakeSections.erase(it);
+            continue;
+        }
+        if (wantDisabled) {
+            if (!it->second.currentlyPatched) {
+                ApplyDamageShakeSectionState(it->second, true);
+            }
+        }
+        else if (!hideOnlyPass && it->second.currentlyPatched) {
+            ApplyDamageShakeSectionState(it->second, false);
+        }
+        ++it;
+    }
+}
 
 static std::atomic<bool> g_discoveryNeeded{ true };
 static uint64_t g_lastDiscoveredFlags = HF_None;
@@ -4140,6 +4571,13 @@ static void ClearBattleGranularCache() {
     g_cachedCharNameHuds.clear();
     g_charNameSideActive.clear();
     g_lastDiscoveredFlags &= ~(HF_BattleGranularMask | HF_CharNameL | HF_CharNameR);
+    g_discoveryNeeded.store(true, std::memory_order_release);
+}
+
+static void ClearBattleStatusCache() {
+    g_cachedBattleStatusHides.clear();
+    g_battleStatusSavedVis.clear();
+    g_lastDiscoveredFlags &= ~HF_BattleStatusMask;
     g_discoveryNeeded.store(true, std::memory_order_release);
 }
 
@@ -4920,10 +5358,12 @@ static void SyncCachedHidesFast(uint64_t hf, bool hideOnlyPass) {
 
     syncMap(g_cachedGeneralHides, g_generalSavedVis, true);
     syncMap(g_cachedGranularHides, g_granularSavedVis, false);
+    syncMap(g_cachedBattleStatusHides, g_battleStatusSavedVis, false);
     syncMap(g_cachedMakuaiHides, g_makuaiSavedVis, false);
     syncMap(g_cachedCharSelectHides, g_charSelectSavedVis, false);
     syncMap(g_cachedPostMatchHides, g_postMatchSavedVis, false);
     SyncResultCaptureStatesFast((hf & HF_PostMatchBg) != 0, hideOnlyPass);
+    SyncDamageShakeSectionsFast((hf & HF_DisableHudDamageShake) != 0, hideOnlyPass);
     ReconcileCachedCharNamesFast(hf, hideOnlyPass);
 }
 
@@ -4964,6 +5404,7 @@ static void EnforceCachedHidesFast(ULONGLONG now) {
         };
 
     enforceMap(g_cachedGranularHides, g_granularSavedVis);
+    enforceMap(g_cachedBattleStatusHides, g_battleStatusSavedVis);
     enforceMap(g_cachedMakuaiHides, g_makuaiSavedVis);
     enforceMap(g_cachedCharSelectHides, g_charSelectSavedVis);
 
@@ -5001,8 +5442,10 @@ static void RunFullDiscoverySweepOnGameThread(uint64_t hf) {
     const bool muteGameMsgAudio = (hf & HF_MuteGameMessageAudio) != 0;
     const bool muteCharSelectAudio = (hf & HF_CharSelectMuteAnnouncer) != 0;
     const bool hideGuide = (hf & HF_GuideText) != 0;
+    const bool disableHudDamageShake = (hf & HF_DisableHudDamageShake) != 0;
     const bool needCharNameWork = (hf & (HF_CharNameL | HF_CharNameR)) != 0;
     const uint64_t battleGranularFlags = hf & HF_BattleGranularMask;
+    const uint64_t battleStatusFlags = hf & HF_BattleStatusMask;
     const uint64_t makuaiGranularFlags = hf & HF_MakuaiGranularMask;
     const uint64_t charSelectFlags = hf & HF_CharSelectMask;
     const uint64_t postMatchFlags = hf & HF_PostMatchMask;
@@ -5011,6 +5454,13 @@ static void RunFullDiscoverySweepOnGameThread(uint64_t hf) {
     std::memset(g_classInfoCache, 0, sizeof(g_classInfoCache));
     const int32_t total = g_gobjects->Num();
     g_lastScannedGObjectsNum = total;
+
+    struct BattleStatusSeed {
+        SDK::UObject* obj = nullptr;
+        int cat = -1;
+        uint64_t flagBit = HF_None;
+    };
+    std::unordered_map<uintptr_t, std::vector<BattleStatusSeed>> battleStatusGroups;
 
     const bool forceReunloadAudio = muteGameMsgAudio && g_gameMsgAudioNeedsReunload;
     for (int32_t i = 0; i < total; ++i) {
@@ -5026,6 +5476,12 @@ static void RunFullDiscoverySweepOnGameThread(uint64_t hf) {
                 else if (muteCharSelectAudio && IsCharSelectAnnouncerEventObj(obj)) {
                     TrackCharSelectAudioEvent(obj);
                 }
+            }
+            continue;
+        }
+        if ((ci.flags & (8u | 16u)) != 0) {
+            if (disableHudDamageShake && !hideAll && IsHudDamageShakeSection(obj)) {
+                RecordAndFlattenDamageShakeSection(obj, (ci.flags & 16u) != 0);
             }
             continue;
         }
@@ -5171,6 +5627,27 @@ static void RunFullDiscoverySweepOnGameThread(uint64_t hf) {
             }
         }
 
+        // In-Battle Status Indicator discovery (WBP_UI_Practice_Info_L_S2 / WBP_UI_Practice_Info_R_S2)
+        // Collect all 7 indicator seed categories so we can resolve each indicator's exclusive parent container panel
+        // (hides sibling "Hit Combo" / "Damage" / "(chip)" labels and colored underline bars together with the text/glow)
+        if (battleStatusFlags != 0) {
+            const uint8_t bsTag = LookupWidgetNameTag(GetFNameCompIdx(obj->Name));
+            if (bsTag >= WT_StatusCombo && bsTag <= WT_StatusSuccess) {
+                if (!IsArchetypeOrCDOFast(obj)) {
+                    int side = -1;
+                    SDK::UObject* practiceInfo = FindPracticeInfoAncestorFast(obj, &side);
+                    if (practiceInfo && (side == 0 || side == 1)) {
+                        const int cat = ClassifyBattleStatusCategory(bsTag, side, obj);
+                        if (cat >= 0) {
+                            const uint64_t matchedFlag = ClassifyBattleStatusTagFlag(bsTag, side, obj);
+                            battleStatusGroups[reinterpret_cast<uintptr_t>(practiceInfo)].push_back({ obj, cat, matchedFlag });
+                        }
+                    }
+                }
+                continue;
+            }
+        }
+
         // Granular Battle HUD & Makuai element discovery
         if (battleGranularFlags == 0 && makuaiGranularFlags == 0) continue;
 
@@ -5212,6 +5689,78 @@ static void RunFullDiscoverySweepOnGameThread(uint64_t hf) {
             }
             else {
                 RecordAndHideGranular(obj, matchedFlag, g_cachedMakuaiHides, g_makuaiSavedVis);
+            }
+        }
+    }
+
+    if (!battleStatusGroups.empty() && !hideAll) {
+        auto isStopPanel = [](SDK::UObject* p) -> bool {
+            if (!p) return true;
+            if (ObjNameEquals(p, "Combo_Info")) return true;
+            const uint8_t psc = ClassifyScreenClass(p);
+            return psc == SC_PracticeInfoL || psc == SC_PracticeInfoR || psc == SC_Practice;
+            };
+
+        for (const auto& groupKv : battleStatusGroups) {
+            const auto& seeds = groupKv.second;
+            std::unordered_map<uintptr_t, uint32_t> panelCatMask;
+
+            if (g_getParentFunc) {
+                for (const auto& s : seeds) {
+                    const uint32_t catBit = 1u << static_cast<uint32_t>(s.cat);
+                    SDK::UObject* p = GetWidgetParent(s.obj);
+                    for (int d = 0; d < 10 && p; ++d) {
+                        if (isStopPanel(p)) break;
+                        SDK::UObject* grandParent = GetWidgetParent(p);
+                        if (!grandParent) break; // Never hide the UserWidget's root WidgetTree panel
+                        panelCatMask[reinterpret_cast<uintptr_t>(p)] |= catBit;
+                        p = grandParent;
+                    }
+                }
+            }
+
+            for (const auto& s : seeds) {
+                if (s.flagBit == HF_None) continue;
+
+                SDK::UObject* bestExclusive = nullptr;
+                if (g_getParentFunc) {
+                    const uint32_t catBit = 1u << static_cast<uint32_t>(s.cat);
+                    SDK::UObject* p = GetWidgetParent(s.obj);
+                    for (int d = 0; d < 10 && p; ++d) {
+                        if (isStopPanel(p)) break;
+                        SDK::UObject* grandParent = GetWidgetParent(p);
+                        if (!grandParent) break;
+                        const auto it = panelCatMask.find(reinterpret_cast<uintptr_t>(p));
+                        if (it != panelCatMask.end() && it->second == catBit) {
+                            bestExclusive = p;
+                        }
+                        p = grandParent;
+                    }
+                }
+
+                const bool activeNow = (s.flagBit & hf) != 0;
+                auto registerTarget = [&](SDK::UObject* targetObj) {
+                    if (!targetObj) return;
+                    if (activeNow) {
+                        RecordAndHideGranular(targetObj, s.flagBit, g_cachedBattleStatusHides, g_battleStatusSavedVis, false, true);
+                    }
+                    else {
+                        const auto tKey = reinterpret_cast<uintptr_t>(targetObj);
+                        auto& entry = g_cachedBattleStatusHides[tKey];
+                        if (entry.ref.ptr != targetObj || entry.ref.index != targetObj->Index) {
+                            entry.ref = MakeCachedObjRef(targetObj);
+                            entry.currentlyHidden = false;
+                        }
+                        entry.flagBit |= s.flagBit;
+                        entry.useOpacity = false;
+                        entry.useVisibility = true;
+                    }
+                    };
+
+                if (bestExclusive) {
+                    registerTarget(bestExclusive);
+                }
+                registerTarget(s.obj);
             }
         }
     }
@@ -5299,6 +5848,9 @@ static bool OnHudDisablerProcessEventBody(SDK::UObject* obj, SDK::UFunction* fn,
         const uint8_t scTag = ClassifyScreenClass(obj);
         if (scTag == SC_HudPlayer || scTag == SC_HudRoot) {
             ClearBattleGranularCache();
+        }
+        else if (scTag == SC_Practice || scTag == SC_PracticeInfoL || scTag == SC_PracticeInfoR) {
+            ClearBattleStatusCache();
         }
         else if (scTag == SC_Makuai) {
             ClearMakuaiCache();
@@ -5404,6 +5956,34 @@ static bool OnHudDisablerProcessEventBody(SDK::UObject* obj, SDK::UFunction* fn,
 
         const bool postMatchActive =
             !g_cachedPostMatchRoots.empty() || !g_cachedPostMatchHides.empty() || !g_cachedResultCaptures.empty();
+
+        // Zero-frame intercept of In-Battle Status events (WBP_UI_Practice_S2) and PlayAnimation calls (WBP_UI_Practice_Info_L/R_S2)
+        if ((hf & HF_BattleStatusMask) != 0 && !isConstruct && !isTick && params && IsLikelyValidPtr(params)) {
+            const uint8_t bsScTag = getObjScTag();
+            if (bsScTag == SC_Practice && !IsArchetypeOrCDOFast(obj)) {
+                int32_t side = -1;
+                std::memcpy(&side, params, sizeof(int32_t));
+                const uint64_t matchedStatusFlag = ClassifyPracticeStatusEventFlag(fn, side);
+                if (matchedStatusFlag != HF_None && (matchedStatusFlag & hf) != 0) {
+                    return true;
+                }
+            }
+            else if ((bsScTag == SC_PracticeInfoL || bsScTag == SC_PracticeInfoR) &&
+                g_playAnimationFunc && fn == g_playAnimationFunc && !IsArchetypeOrCDOFast(obj)) {
+                void* rawAnimPtr = nullptr;
+                if (SafeReadPtrSEH(params, &rawAnimPtr)) {
+                    auto* animObj = reinterpret_cast<SDK::UObject*>(rawAnimPtr);
+                    if (IsLiveUObjectFast(animObj)) {
+                        const uint64_t matchedAnimFlag = ClassifyPracticeStatusAnimFlag(animObj, bsScTag == SC_PracticeInfoL);
+                        if (matchedAnimFlag != HF_None && (matchedAnimFlag & hf) != 0) {
+                            void* nullPlayer = nullptr;
+                            std::memcpy(reinterpret_cast<uint8_t*>(params) + 0x20, &nullPlayer, sizeof(void*));
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
 
         // Zero-frame intercept of material parameter writes on any cached Post-Match ResultCapture MID
         if ((hf & HF_PostMatchBg) != 0 && !g_cachedResultCaptures.empty() &&
@@ -5607,11 +6187,35 @@ static bool OnHudDisablerProcessEventBody(SDK::UObject* obj, SDK::UFunction* fn,
                 };
 
             if (checkCache(g_cachedGranularHides, g_granularSavedVis) ||
+                checkCache(g_cachedBattleStatusHides, g_battleStatusSavedVis) ||
                 checkCache(g_cachedMakuaiHides, g_makuaiSavedVis) ||
                 checkCache(g_cachedPostMatchHides, g_postMatchSavedVis) ||
                 checkCache(g_cachedGeneralHides, g_generalSavedVis) ||
                 checkCache(g_cachedCharSelectHides, g_charSelectSavedVis)) {
                 shouldBlock = true;
+            }
+
+            if (!shouldBlock && fn == g_setVisibilityFunc && (hf & HF_BattleStatusMask) != 0) {
+                const SDK::ESlateVisibility reqVis = *reinterpret_cast<const SDK::ESlateVisibility*>(params);
+                if (!IsVisHiddenOrCollapsed(reqVis)) {
+                    const uint8_t tag = LookupWidgetNameTag(GetFNameCompIdx(obj->Name));
+                    if (tag >= WT_StatusCombo && tag <= WT_StatusTornado && !IsArchetypeOrCDOFast(obj)) {
+                        const int side = FindPracticeInfoSideFast(obj);
+                        const uint64_t matchedFlag = ClassifyBattleStatusTagFlag(tag, side, obj);
+                        if (matchedFlag != HF_None && (matchedFlag & hf) != 0) {
+                            targetSavedMap = &g_battleStatusSavedVis;
+                            auto& entry = g_cachedBattleStatusHides[key];
+                            entry.ref = MakeCachedObjRef(obj);
+                            entry.flagBit |= matchedFlag;
+                            entry.currentlyHidden = true;
+                            entry.useOpacity = false;
+                            entry.useVisibility = true;
+                            shouldBlock = true;
+                            touchOpacity = false;
+                            touchVisibility = true;
+                        }
+                    }
+                }
             }
 
             if (!shouldBlock && fn == g_setVisibilityFunc && (hf & HF_CharSelectMask) != 0) {
@@ -5828,9 +6432,15 @@ static bool OnHudDisablerProcessEventBody(SDK::UObject* obj, SDK::UFunction* fn,
             const bool hadRes = (g_resultNewClass != nullptr);
             const bool hadRet = (g_retainerBoxClass != nullptr);
             const bool hadMak = (g_makuaiClass != nullptr);
+            const bool hadPrac = (g_practiceClass != nullptr);
+            const bool hadMs2D = (g_ms2DTransformSectionClass != nullptr);
+            const bool hadMsMargin = (g_msMarginSectionClass != nullptr);
             RefreshMissingRuntimeRefs();
             if ((!hadAk && g_akAudioEventClass) || (!hadRes && g_resultNewClass) ||
-                (!hadRet && g_retainerBoxClass) || (!hadMak && g_makuaiClass)) {
+                (!hadRet && g_retainerBoxClass) || (!hadMak && g_makuaiClass) ||
+                (!hadPrac && g_practiceClass) ||
+                (!hadMs2D && g_ms2DTransformSectionClass) ||
+                (!hadMsMargin && g_msMarginSectionClass)) {
                 std::memset(g_classInfoCache, 0, sizeof(g_classInfoCache));
             }
             if (!g_nameIdsInitialized) EnsureCachedNameIds();
@@ -5850,10 +6460,11 @@ static bool OnHudDisablerProcessEventBody(SDK::UObject* obj, SDK::UFunction* fn,
                 scTag == SC_GameMessage) {
                 if (HasMissingRuntimeRefs() && g_runtimeRefRetryCount < kMaxRuntimeRefRetries) {
                     const bool hadAk = (g_akAudioEventClass != nullptr);
+                    const bool hadPrac = (g_practiceClass != nullptr);
                     RefreshMissingRuntimeRefs();
                     g_lastRuntimeRefRetryTick = now;
                     ++g_runtimeRefRetryCount;
-                    if (!hadAk && g_akAudioEventClass) {
+                    if ((!hadAk && g_akAudioEventClass) || (!hadPrac && g_practiceClass)) {
                         std::memset(g_classInfoCache, 0, sizeof(g_classInfoCache));
                     }
                     if (!g_nameIdsInitialized) EnsureCachedNameIds();
@@ -5870,6 +6481,13 @@ static bool OnHudDisablerProcessEventBody(SDK::UObject* obj, SDK::UFunction* fn,
                     ScheduleDelayedSweep(now + 120);
                 }
             }
+            else if (scTag == SC_Practice || scTag == SC_PracticeInfoL || scTag == SC_PracticeInfoR) {
+                g_discoveryNeeded.store(true, std::memory_order_release);
+                if ((hf & HF_BattleStatusMask) != 0 || (hf & HF_HideAll) != 0) {
+                    g_urgentHideSweep.store(true, std::memory_order_release);
+                    ScheduleDelayedSweep(now + 120);
+                }
+            }
             else if (scTag == SC_Makuai) {
                 if (HasMissingRuntimeRefs() && g_runtimeRefRetryCount < kMaxRuntimeRefRetries) {
                     const bool hadMak = (g_makuaiClass != nullptr);
@@ -5882,6 +6500,7 @@ static bool OnHudDisablerProcessEventBody(SDK::UObject* obj, SDK::UFunction* fn,
                     }
                 }
                 ClearBattleGranularCache();
+                ClearBattleStatusCache();
                 g_discoveryNeeded.store(true, std::memory_order_release);
                 if ((hf & HF_MuteGameMessageAudio) != 0) {
                     ScheduleGameMsgAudioReunload(now, 0);
@@ -7259,6 +7878,31 @@ static void DrawOverlays() {
                 if (snap.hideHealthGaugeCustom) {
                     drawTargetCombo("Target Player", "HealthGauge", snap.targetHealthGaugeCustom,
                         "Choose which player side's health gauge customization to hide.");
+                }
+
+                if (ImGui::Checkbox("Disable HUD Damage Shake", &snap.disableHudDamageShake)) hudOptionsChanged = true;
+                HelpMarker("Disables the Battle HUD shake animation on hits and chip damage.");
+
+                if (ImGui::TreeNode("In-Battle Status Indicators")) {
+                    if (ImGui::Checkbox("Hide Combo Count", &snap.hideStatusComboCount)) hudOptionsChanged = true;
+                    HelpMarker("Hides the combo hit counter indicator (e.g. \"3 Hit Combo\") in Battle.");
+
+                    if (ImGui::Checkbox("Hide Combo Damage", &snap.hideStatusComboDamage)) hudOptionsChanged = true;
+                    HelpMarker("Hides the combo damage indicator (e.g. \"65 Damage\") in Battle.");
+
+                    if (ImGui::Checkbox("Hide \"PUNISH\"", &snap.hideStatusPunish)) hudOptionsChanged = true;
+                    HelpMarker("Hides the \"PUNISH\" in-battle status indicator.");
+
+                    if (ImGui::Checkbox("Hide \"CLEAN\"", &snap.hideStatusClean)) hudOptionsChanged = true;
+                    HelpMarker("Hides the \"CLEAN\" in-battle status indicator.");
+
+                    if (ImGui::Checkbox("Hide \"COUNTER\"", &snap.hideStatusCounter)) hudOptionsChanged = true;
+                    HelpMarker("Hides the \"COUNTER\" in-battle status indicator.");
+
+                    if (ImGui::Checkbox("Hide \"TORNADO\"", &snap.hideStatusTornado)) hudOptionsChanged = true;
+                    HelpMarker("Hides the \"TORNADO\" in-battle status indicator.");
+
+                    ImGui::TreePop();
                 }
             }
 
