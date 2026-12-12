@@ -56,6 +56,8 @@ All options can be toggled live in-game without restarting or requiring UE4SS, a
 
 * **Disable HUD Damage Shake:** Disables the Battle HUD shake animation on hits and chip damage.
 
+* **Hide HUD Damage Overlay:** Hides the red damage flash overlay on the health bar when taking hits.
+
 * **In-Battle Status Indicators:** Collapsible sub-menu with independent toggles (affecting both players) for **Hide Combo Count** (e.g. `"3 Hit Combo"`), **Hide Combo Damage** (e.g. `"65 Damage"`), **Hide "PUNISH"**, **Hide "CLEAN"**, **Hide "COUNTER"**, and **Hide "TORNADO"**.
 
 ### Loading Screen (Makuai)
