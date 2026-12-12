@@ -43,7 +43,7 @@
 // ------------------------- Mod Metadata -------------------------
 
 static constexpr const char* kModName = "Tekken 8 HUD Disabler";
-static constexpr const char* kModVersion = "1.2.0"; // Update this for each release
+static constexpr const char* kModVersion = "1.3.0"; // Update this for each release
 static constexpr bool kIsTestBuild = false;           // Set to true for internal test builds, false for public release
 static constexpr const char* kDefaultUpdateApiUrl = "https://api.github.com/repos/corkgp/TK8-HUDDisabler-ASI/releases/latest";
 static constexpr const char* kDefaultReleasePageUrl = "https://github.com/corkgp/TK8-HUDDisabler-ASI/releases/latest";
@@ -137,6 +137,7 @@ struct HudConfig {
     bool hideHealthGaugeCustom = false;
     int targetHealthGaugeCustom = 3;
     bool disableHudDamageShake = false;
+    bool hideHudDamageOverlay = false;
 
     // In-Battle Status Indicator options
     bool hideStatusComboCount = false;
@@ -301,12 +302,13 @@ enum HudHideFastFlags : uint64_t {
     HF_StatusClean = 1ull << 42,
     HF_StatusCounter = 1ull << 43,
     HF_StatusTornado = 1ull << 44,
-    HF_DisableHudDamageShake = 1ull << 45
+    HF_DisableHudDamageShake = 1ull << 45,
+    HF_HudDamageOverlay = 1ull << 46
 };
 
 static constexpr uint64_t HF_BattleGranularMask =
 HF_IndicatorL | HF_IndicatorR | HF_PortraitL | HF_PortraitR |
-HF_GaugeL | HF_GaugeR | HF_HeatChainL | HF_HeatChainR;
+HF_GaugeL | HF_GaugeR | HF_HeatChainL | HF_HeatChainR | HF_HudDamageOverlay;
 static constexpr uint64_t HF_BattleStatusMask =
 HF_StatusComboCount | HF_StatusComboDamage |
 HF_StatusPunish | HF_StatusClean |
@@ -392,6 +394,7 @@ static void SyncHideFlagsFast(const HudConfig& cfg, bool enabled) {
             if (cfg.targetHealthGaugeCustom == 2 || cfg.targetHealthGaugeCustom == 3) flags |= HF_GaugeR;
         }
         if (cfg.disableHudDamageShake)  flags |= HF_DisableHudDamageShake;
+        if (cfg.hideHudDamageOverlay)   flags |= HF_HudDamageOverlay;
         if (cfg.hideStatusComboCount)   flags |= HF_StatusComboCount;
         if (cfg.hideStatusComboDamage)  flags |= HF_StatusComboDamage;
         if (cfg.hideStatusPunish)       flags |= HF_StatusPunish;
@@ -720,6 +723,8 @@ static int CountEnabledOptions(const HudConfig& cfg) {
     if (cfg.hideHeatChain)                                     ++count;
     if (cfg.hideBattleCharName)                                ++count;
     if (cfg.hideHealthGaugeCustom)                             ++count;
+    if (cfg.disableHudDamageShake)                             ++count;
+    if (cfg.hideHudDamageOverlay)                              ++count;
     if (cfg.hideMakuaiPanel)                                   ++count;
     if (cfg.hideMakuaiName)                                    ++count;
     if (cfg.hideMakuaiCharName)                                ++count;
@@ -820,6 +825,7 @@ static void LoadConfig() {
     g_cfg.hideHealthGaugeCustom = GetPrivateProfileIntW(L"Settings", L"HideHealthGaugeCustom", 0, p) != 0;
     g_cfg.targetHealthGaugeCustom = static_cast<int>(GetPrivateProfileIntW(L"Settings", L"TargetHealthGaugeCustom", 3, p));
     g_cfg.disableHudDamageShake = GetPrivateProfileIntW(L"Settings", L"DisableHudDamageShake", 0, p) != 0;
+    g_cfg.hideHudDamageOverlay = GetPrivateProfileIntW(L"Settings", L"HideHudDamageOverlay", 0, p) != 0;
 
     g_cfg.hideStatusComboCount = GetPrivateProfileIntW(L"Settings", L"HideStatusComboCount", 0, p) != 0;
     g_cfg.hideStatusComboDamage = GetPrivateProfileIntW(L"Settings", L"HideStatusComboDamage", 0, p) != 0;
@@ -985,6 +991,7 @@ static std::wstring SerializeConfigToIni(const HudConfig& snap) {
     appendBool(L"HideHealthGaugeCustom", snap.hideHealthGaugeCustom);
     appendInt(L"TargetHealthGaugeCustom", snap.targetHealthGaugeCustom);
     appendBool(L"DisableHudDamageShake", snap.disableHudDamageShake);
+    appendBool(L"HideHudDamageOverlay", snap.hideHudDamageOverlay);
 
     appendBool(L"HideStatusComboCount", snap.hideStatusComboCount);
     appendBool(L"HideStatusComboDamage", snap.hideStatusComboDamage);
@@ -2109,6 +2116,7 @@ enum WidgetNameTag : uint8_t {
     WT_MakuaiPanelL, WT_MakuaiPanelR,
     WT_MakuaiNameL, WT_MakuaiNameR,
     WT_HeatChainL, WT_HeatChainR,
+    WT_HudDamageOverlay,
     WT_CSInfoL, WT_CSInfoR,
     WT_CSRoster,
     WT_CSPresetL, WT_CSPresetR,
@@ -2631,6 +2639,14 @@ static void EnsureCachedNameIds() {
     InsertWidgetNameId(resolveIdx(L"Zone_Icon_Enable_chain_R1front"), WT_HeatChainR);
     InsertWidgetNameId(resolveIdx(L"Zone_Icon_Enable_chain_R2_1"), WT_HeatChainR);
     InsertWidgetNameId(resolveIdx(L"Zone_Icon_Enable_chain_R3_1"), WT_HeatChainR);
+    InsertWidgetNameId(resolveIdx(L"Gauge_Damage_Blink_L"), WT_HudDamageOverlay);
+    InsertWidgetNameId(resolveIdx(L"Gauge_Damage_Blink_R"), WT_HudDamageOverlay);
+    InsertWidgetNameId(resolveIdx(L"Eff_hitLine_LB"), WT_HudDamageOverlay);
+    InsertWidgetNameId(resolveIdx(L"Eff_hitLine_LT"), WT_HudDamageOverlay);
+    InsertWidgetNameId(resolveIdx(L"Eff_hitLine_RB"), WT_HudDamageOverlay);
+    InsertWidgetNameId(resolveIdx(L"Eff_hitLine_RT"), WT_HudDamageOverlay);
+    InsertWidgetNameId(resolveIdx(L"Damage_Niagara_L"), WT_HudDamageOverlay);
+    InsertWidgetNameId(resolveIdx(L"Damage_Niagara_R"), WT_HudDamageOverlay);
 
     InsertWidgetNameId(resolveIdx(L"Border_Info_L"), WT_CSInfoL);
     InsertWidgetNameId(resolveIdx(L"Border_Info_R"), WT_CSInfoR);
@@ -3811,6 +3827,7 @@ static uint64_t ClassifyWidgetTagFlag(uint8_t tag, bool inBattleHud, bool inPlay
         case WT_CharIconR:  return HF_PortraitR;
         case WT_HeatChainL: return inPlayerHud ? HF_HeatChainL : HF_None;
         case WT_HeatChainR: return inPlayerHud ? HF_HeatChainR : HF_None;
+        case WT_HudDamageOverlay: return HF_HudDamageOverlay;
         default: break;
         }
     }
@@ -7882,6 +7899,9 @@ static void DrawOverlays() {
 
                 if (ImGui::Checkbox("Disable HUD Damage Shake", &snap.disableHudDamageShake)) hudOptionsChanged = true;
                 HelpMarker("Disables the Battle HUD shake animation on hits and chip damage.");
+
+                if (ImGui::Checkbox("Hide HUD Damage Overlay", &snap.hideHudDamageOverlay)) hudOptionsChanged = true;
+                HelpMarker("Hides the red damage flash overlay on the health bar when taking hits.");
 
                 if (ImGui::TreeNode("In-Battle Status Indicators")) {
                     if (ImGui::Checkbox("Hide Combo Count", &snap.hideStatusComboCount)) hudOptionsChanged = true;
